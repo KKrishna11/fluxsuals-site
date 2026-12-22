@@ -1,0 +1,885 @@
+/* ==========================================================================
+   FLUXSUALS — 3D Visualisation and Interior Execution
+   style.css
+   1. Fonts
+   2. Base
+   3. Header and navigation
+   4. Masthead (home intro)
+   5. Project covers (home grid)
+   6. Page layout and project pages
+   7. Contact form
+   8. Footer
+   9. Back to top and lightbox
+   10. Responsive
+   ========================================================================== */
+
+/* 1. Fonts ---------------------------------------------------------------- */
+@font-face {
+  font-family: "Clone Rounded Latin";
+  src: url("../fonts/clone-rounded-regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Clone Rounded Latin";
+  src: url("../fonts/clone-rounded-semibold.woff2") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Clone Rounded Latin";
+  src: url("../fonts/clone-rounded-bold.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* 2. Base ----------------------------------------------------------------- */
+:root {
+  --ink: #1c1c1c;
+  --muted: #757575;
+  --hover: #6a6a6a;
+  --line: #dddddd;
+  --font: "Clone Rounded Latin", "Helvetica Neue", Helvetica, Arial, sans-serif;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  background: #ffffff;
+  color: var(--ink);
+  font-family: var(--font);
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 1.4;
+  -webkit-text-size-adjust: 100%;
+}
+
+body.nav-open {
+  overflow: hidden;
+}
+
+img {
+  max-width: 100%;
+  border: 0;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+a:focus-visible,
+button:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+
+/* 3. Header and navigation ------------------------------------------------ */
+.site-header {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 120px;
+  padding: 0 3%;
+  z-index: 3;
+}
+
+.nav-container {
+  display: flex;
+  align-items: center;
+  gap: 21px;
+}
+
+.nav-container a {
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 400;
+  text-transform: uppercase;
+  color: var(--ink);
+  transition: color 0.15s ease;
+}
+
+.nav-container a:hover,
+.nav-container a.active {
+  color: var(--hover);
+}
+
+.nav-container a.active {
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.logo-wrap {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 100%;
+  transform: translate(-50%, -50%);
+  text-align: center;
+  pointer-events: none;
+}
+
+.logo {
+  display: inline-block;
+  padding: 0 5%;
+  font-size: 28px;
+  line-height: 32px;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--ink);
+  pointer-events: auto;
+  transition: color 0.15s ease;
+}
+
+.logo a:hover {
+  color: var(--hover);
+}
+
+.hamburger-click-area {
+  display: none;
+  position: absolute;
+  right: 0;
+  top: 50%;
+  padding: 30px 5%;
+  transform: translateY(-50%);
+  background: none;
+  border: 0;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.hamburger {
+  display: block;
+  position: relative;
+  width: 24px;
+  height: 14px;
+}
+
+.hamburger i {
+  display: block;
+  height: 2px;
+  margin-bottom: 4px;
+  background-color: #282828;
+}
+
+.hamburger i:last-child {
+  margin-bottom: 0;
+}
+
+/* Mobile navigation panel */
+.responsive-nav {
+  position: fixed;
+  inset: 0;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 36px;
+  background: #ffffff;
+  z-index: 100;
+}
+
+.responsive-nav.is-open {
+  display: flex;
+}
+
+.responsive-nav a {
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 400;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+
+.responsive-nav a.active {
+  font-weight: 700;
+}
+
+.responsive-nav .close-responsive-button {
+  position: absolute;
+  top: 30px;
+  right: 30px;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.responsive-nav .close-responsive-button::before,
+.responsive-nav .close-responsive-button::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 11px;
+  width: 24px;
+  height: 2px;
+  background: #282828;
+}
+
+.responsive-nav .close-responsive-button::before {
+  transform: rotate(45deg);
+}
+
+.responsive-nav .close-responsive-button::after {
+  transform: rotate(-45deg);
+}
+
+/* 4. Masthead (home intro) ------------------------------------------------ */
+.masthead {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 55px 5% 75px;
+}
+
+.masthead-text {
+  width: 100%;
+  max-width: 700px;
+  padding-bottom: 30px;
+}
+
+.masthead h1 {
+  margin: 0 0 20px;
+  font-size: 35px;
+  line-height: 42px;
+  font-weight: 600;
+  color: var(--ink);
+  text-align: center;
+  text-transform: none;
+}
+
+.masthead p {
+  margin: 0;
+  font-size: 19px;
+  line-height: 24px;
+  font-weight: 400;
+  color: var(--muted);
+  text-align: center;
+}
+
+/* 5. Project covers (home grid) ------------------------------------------- */
+.project-covers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 15px;
+  padding: 0 3%;
+}
+
+.project-cover {
+  display: block;
+  position: relative;
+  width: calc(33.3333% - 10px);
+}
+
+.cover-content-container {
+  position: relative;
+  overflow: hidden;
+}
+
+.cover-image-wrap {
+  position: relative;
+  overflow: hidden;
+}
+
+.cover-image {
+  position: relative;
+  aspect-ratio: 3 / 4;
+  background-color: rgba(0, 0, 0, 0.03);
+}
+
+.cover-image::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-color: #ffffff;
+  opacity: 0;
+  transition: background-color 0.2s ease, opacity 0.2s ease;
+  pointer-events: none;
+}
+
+.cover {
+  display: block;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background-position: center center;
+  background-repeat: no-repeat;
+  background-size: cover;
+}
+
+.cover__img {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: calc(100% + 2px);
+  height: calc(100% + 2px);
+  transform: translate(-50%, -50%);
+  object-fit: cover;
+}
+
+.details-wrap {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+  pointer-events: none;
+}
+
+.details {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  height: 100%;
+}
+
+.details-inner {
+  width: 100%;
+  padding: 0 8%;
+  overflow: hidden;
+}
+
+.project-cover .title {
+  font-size: 17px;
+  line-height: 22px;
+  font-weight: 600;
+  text-transform: uppercase;
+  text-align: center;
+  color: var(--ink);
+}
+
+.project-cover .description {
+  padding-top: 12px;
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 400;
+  text-align: center;
+  color: var(--muted);
+  white-space: pre-line;
+  word-wrap: break-word;
+}
+
+.project-cover:hover .cover-image::after,
+.project-cover:focus-visible .cover-image::after {
+  opacity: 0.97;
+}
+
+.project-cover:hover .details-wrap,
+.project-cover:focus-visible .details-wrap {
+  opacity: 1;
+}
+
+/* Touch devices: first tap reveals the details, second tap opens the page */
+.project-cover.touch-hover .cover-image::after {
+  opacity: 0.97;
+}
+
+.project-cover.touch-hover .details-wrap {
+  opacity: 1;
+}
+
+/* 6. Page layout and project pages ---------------------------------------- */
+.page-container {
+  max-width: 1400px;
+  margin: 0 auto;
+}
+
+.page-header {
+  max-width: 750px;
+  margin: 0 auto;
+  padding: 40px 0 70px;
+  text-align: center;
+}
+
+.page-header h1 {
+  margin: 0;
+  padding-bottom: 25px;
+  font-size: 24px;
+  line-height: 30px;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+
+.page-header .description {
+  margin: 0;
+  padding-bottom: 20px;
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.project-module {
+  width: 100%;
+}
+
+.project-module-image {
+  padding-bottom: 20px;
+}
+
+.project-module-image a {
+  display: block;
+}
+
+.project-module-image img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: var(--ar, auto);
+  object-fit: cover;
+}
+
+.project-module-text {
+  max-width: 800px;
+  margin: 0 auto;
+  padding: 20px 0 40px;
+  text-align: center;
+}
+
+.project-module-text .rich-text {
+  font-size: 18px;
+  line-height: 24px;
+  color: var(--ink);
+}
+
+.project-module-text .rich-text div {
+  padding-bottom: 20px;
+}
+
+.project-module-text.align-left {
+  text-align: left;
+}
+
+.grid {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  margin: 0 -2px;
+}
+
+.grid__item {
+  position: relative;
+  box-sizing: content-box;
+  padding: 0 2px;
+  overflow: hidden;
+}
+
+.grid__item img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* 7. Contact form --------------------------------------------------------- */
+.project-module-form {
+  max-width: 600px;
+  margin: 1px auto 60px;
+}
+
+.form-input {
+  margin-bottom: 0;
+}
+
+.form-input label {
+  display: block;
+  margin: 0 0 10px;
+  font-size: 14px;
+  line-height: 14px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.form-input input,
+.form-input textarea {
+  width: 100%;
+  margin: 0 0 30px;
+  padding: 1px 10px;
+  font-family: var(--font);
+  font-size: 15px;
+  line-height: 42px;
+  color: var(--ink);
+  background: #ffffff;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+}
+
+.form-input input {
+  height: 42px;
+}
+
+.form-input textarea {
+  height: 132px;
+  padding: 13px 10px;
+  line-height: 1.4;
+  resize: vertical;
+}
+
+.form-input input::placeholder,
+.form-input textarea::placeholder {
+  color: #a0a0a0;
+}
+
+.submit-button {
+  display: inline-block;
+  height: 40px;
+  padding: 0 25px;
+  font-size: 14px;
+  line-height: 40px;
+  font-weight: 700;
+  color: #ffffff;
+  background: var(--ink);
+  border: 0;
+  border-radius: 20px;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.submit-button:hover {
+  background: #3a3a3a;
+}
+
+.contact-form-sent {
+  display: none;
+  padding: 10px 0;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--muted);
+}
+
+.contact-form.is-sent {
+  display: none;
+}
+
+.contact-form.is-sent + .contact-form-sent {
+  display: block;
+}
+
+/* 8. Footer --------------------------------------------------------------- */
+.site-footer {
+  padding: 50px 0 100px;
+  text-align: center;
+  font-size: 16px;
+  line-height: 20px;
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.site-footer a,
+.site-footer a:hover {
+  color: #757575;
+  text-decoration: none;
+}
+
+.site-footer .footer-nav {
+  margin-top: 6px;
+}
+
+.site-footer .footer-nav a {
+  margin: 0 8px;
+  text-transform: uppercase;
+  font-size: 13px;
+  line-height: 20px;
+}
+
+/* 9. Back to top and lightbox --------------------------------------------- */
+.back-to-top-fixed {
+  position: fixed;
+  right: 34px;
+  bottom: 45px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 60px;
+  height: 60px;
+  border-radius: 60px;
+  background: rgba(28, 28, 28, 0.1);
+  z-index: 5;
+  transition: background-color 0.2s ease;
+}
+
+.back-to-top-fixed:hover {
+  background: rgba(28, 28, 28, 0.18);
+}
+
+.back-to-top-fixed svg {
+  width: 26px;
+  height: 26px;
+  fill: var(--ink);
+}
+
+.lightbox {
+  position: fixed;
+  inset: 0;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.98);
+  z-index: 200;
+}
+
+.lightbox.is-open {
+  display: flex;
+}
+
+.lightbox img {
+  max-width: calc(100% - 160px);
+  max-height: calc(100% - 80px);
+  width: auto;
+  height: auto;
+  object-fit: contain;
+}
+
+.lightbox button {
+  position: absolute;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  color: var(--ink);
+  font-size: 28px;
+  line-height: 1;
+  padding: 14px;
+}
+
+.lightbox .lightbox-close {
+  top: 18px;
+  right: 18px;
+}
+
+.lightbox .lightbox-prev {
+  left: 18px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.lightbox .lightbox-next {
+  right: 18px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+
+/* You may also like (related projects) ------------------------------------ */
+.other-projects {
+  padding: 40px 0;
+}
+
+.other-projects .title-wrapper {
+  margin: 0;
+}
+
+.other-projects-title {
+  display: inline-block;
+  margin: 0 0 30px;
+  font-size: 20px;
+  line-height: 26px;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: #111111;
+  text-align: left;
+}
+
+.other-projects .project-covers {
+  padding: 0;
+  gap: 5px;
+}
+
+.other-projects .project-cover {
+  width: calc(25% - 3.75px);
+}
+
+.other-projects .project-cover .title {
+  padding-bottom: 3px;
+  font-size: 14px;
+  line-height: 18px;
+}
+
+.other-projects .project-cover .description {
+  padding-top: 0;
+  font-size: 13px;
+  line-height: 18px;
+}
+
+/* 10. Responsive ---------------------------------------------------------- */
+@media (max-width: 932px) {
+  .site-header {
+    padding: 0 5%;
+  }
+
+  .nav-container {
+    display: none;
+  }
+
+  .hamburger-click-area {
+    display: block;
+  }
+
+  .masthead {
+    padding: 25px 24px 33px;
+  }
+
+  .masthead h1 {
+    margin-bottom: 14px;
+    font-size: 19px;
+    line-height: 23px;
+  }
+
+  .masthead p {
+    font-size: 14px;
+    line-height: 20px;
+  }
+
+  .project-covers {
+    gap: 11px;
+    padding: 0;
+  }
+
+  .project-cover {
+    width: calc(50% - 5.5px);
+  }
+
+  .other-projects .project-cover {
+    width: calc(50% - 2.5px);
+  }
+
+  .other-projects-title {
+    margin-bottom: 22px;
+    font-size: 17px;
+    line-height: 22px;
+  }
+
+  .project-cover .title {
+    font-size: 14px;
+    line-height: 20px;
+  }
+
+  .project-cover .description {
+    padding-top: 10px;
+    font-size: 14px;
+    line-height: 20px;
+  }
+
+  .page-header {
+    padding: 20px 5% 30px;
+  }
+
+  .page-header h1 {
+    padding-bottom: 15px;
+    font-size: 18px;
+    line-height: 23px;
+  }
+
+  .page-header .description {
+    padding-bottom: 14px;
+    font-size: 14px;
+    line-height: 19px;
+  }
+
+  .project-module-image {
+    padding-bottom: 14px;
+  }
+
+  .site-footer {
+    padding: 24px 5% 40px;
+    font-size: 14px;
+  }
+
+  .back-to-top-fixed {
+    display: none;
+  }
+}
+
+@media (max-width: 540px) {
+  .logo {
+    font-size: 22px;
+    line-height: 22px;
+  }
+
+  .masthead {
+    padding: 22px 24px 29px;
+  }
+
+  .masthead-text {
+    padding-bottom: 17px;
+  }
+
+  .masthead h1 {
+    margin-bottom: 13px;
+    font-size: 17px;
+    line-height: 20px;
+  }
+
+  .masthead p {
+    font-size: 14px;
+    line-height: 20px;
+  }
+
+  .project-covers {
+    gap: 10px;
+  }
+
+  .project-cover {
+    width: 100%;
+  }
+
+  .other-projects .project-cover {
+    width: 100%;
+  }
+
+  .project-cover .description {
+    display: none;
+  }
+
+  .page-container {
+    padding: 0;
+  }
+
+  .page-header {
+    padding: 18px 5% 26px;
+  }
+
+  .page-header h1 {
+    padding-bottom: 16px;
+    font-size: 15px;
+    line-height: 20px;
+  }
+
+  .page-header .description {
+    padding-bottom: 14px;
+    font-size: 14px;
+    line-height: 20px;
+  }
+
+  .grid {
+    margin: 0;
+  }
+
+  .grid__item {
+    padding: 0;
+  }
+
+  .lightbox img {
+    max-width: 100%;
+    max-height: calc(100% - 120px);
+  }
+
+  .site-footer {
+    padding: 21px 5% 34px;
+  }
+}
