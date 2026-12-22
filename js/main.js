@@ -126,11 +126,9 @@
   /* ---------------------------------------------------------- contact form */
   var form = document.querySelector(".contact-form");
 
-  /* Where the form posts. The Google Apps Script web app accepts a POST from
-     any origin, so the same endpoint serves every host this site is on. */
-  var CONTACT_ENDPOINT = "https://formsubmit.co/ajax/sahilkeluskar476@gmail.com";
-  var CONTACT_FALLBACK = "https://formsubmit.co/sahilkeluskar476@gmail.com";
-
+  /* The form is a plain HTML post to the form service. This script only checks
+     the input before the browser submits it; it never intercepts or re-sends
+     the submission, and it never needs to read a response. */
   var MIN_FILL_MS = 2000;
   var MIN_MESSAGE = 10;
   var MAX_MESSAGE = 4000;
@@ -138,9 +136,21 @@
   var RESEND_MS = 60000;
   var STORE_KEY = "fluxsuals-contact-sent";
 
+  var RULES = {
+    name: /^[A-Za-z][A-Za-z '\-]{1,79}$/,
+    email: /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/,
+    phone: /^\+?[0-9]{7,15}$/,
+    controlChars: /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/,
+    headerInjection: /(\r|\n)[ \t]*[A-Za-z][A-Za-z0-9-]{1,30}[ \t]*:/,
+    link: /(https?:\/\/|www\.)/gi
+  };
+  var MAX_LINKS = 2;
+  var EMAIL_MAX = 254;
+
   if (form) {
     var startedAt = Date.now();
     var timeField = form.querySelector('input[name="t"]');
+    var nextField = form.querySelector('input[name="_next"]');
     var errorBox = form.querySelector(".form-error");
     var submitButton = form.querySelector(".submit-button");
     var nameField = form.querySelector('input[name="name"]');
@@ -149,10 +159,20 @@
     var messageField = form.querySelector('textarea[name="message"]');
     var trapField = form.querySelector('input[name="website"]');
 
+    if (nextField) {
+      try {
+        nextField.value = new URL("thanks.html", window.location.href).href;
+      } catch (err) {
+        nextField.value = "";
+      }
+    }
+    if (timeField) timeField.value = String(startedAt);
+
     function showError(text) {
       if (!errorBox) return;
       errorBox.textContent = text;
       errorBox.hidden = false;
+      if (errorBox.scrollIntoView) errorBox.scrollIntoView({ block: "center" });
     }
 
     function clearError() {
@@ -165,40 +185,8 @@
       if (field) field.classList.toggle("is-invalid", !!bad);
     }
 
-    /* One place for every rule. The browser checks these before sending and
-       the endpoint checks the same list again, so a direct POST that skips
-       this page is filtered too. */
-    var RULES = {
-      name: /^[A-Za-z][A-Za-z '\-]{1,79}$/,
-      email: /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/,
-      phone: /^\+?[0-9]{7,15}$/,
-      controlChars: /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/,
-      headerInjection: /(\r|\n)[ \t]*[A-Za-z][A-Za-z0-9-]{1,30}[ \t]*:/,
-      link: /(https?:\/\/|www\.)/gi
-    };
-    var MAX_LINKS = 2;
-    var EMAIL_MAX = 254;
-
-    function validName(value) {
-      return value.length >= 2 && value.length <= NAME_MAX && RULES.name.test(value);
-    }
-
-    function validEmail(value) {
-      if (!value || value.length > EMAIL_MAX) return false;
-      var parts = value.split("@");
-      if (parts.length !== 2) return false;
-      if (!parts[0] || !parts[1]) return false;
-      return RULES.email.test(value);
-    }
-
-    /* Strip spaces, dashes and brackets, then insist on an optional + and 7
-       to 15 digits. */
     function normalisePhone(value) {
       return String(value).replace(/[\s\-()]/g, "");
-    }
-
-    function validPhone(value) {
-      return RULES.phone.test(normalisePhone(value));
     }
 
     function messageProblem(value) {
@@ -219,89 +207,12 @@
       }
     }
 
-    function rememberSend() {
-      try { window.localStorage.setItem(STORE_KEY, String(Date.now())); } catch (err) {}
-    }
-
-    function withTimeout(promise, ms) {
-      return new Promise(function (resolve, reject) {
-        var timer = setTimeout(function () { reject(new Error("timeout")); }, ms);
-        promise.then(function (value) {
-          clearTimeout(timer);
-          resolve(value);
-        }, function (err) {
-          clearTimeout(timer);
-          reject(err);
-        });
-      });
-    }
-
-    function send(payload) {
-      var safeName = String(payload.name).replace(/[\r\n]+/g, " ").trim();
-      var safeEmail = String(payload.email).replace(/[\r\n]+/g, "").trim();
-      var safePhone = String(payload.phone || "").replace(/[^0-9]/g, "");
-      var body = {
-        name: safeName,
-        email: safeEmail,
-        phone: safePhone || "not provided",
-        message: payload.message,
-        _replyto: safeEmail,
-        _subject: "FLUXSUALS website enquiry from " + safeName,
-        _template: "table",
-        _captcha: "false"
-      };
-      return withTimeout(fetch(CONTACT_ENDPOINT, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "Accept": "application/json" },
-        body: JSON.stringify(body)
-      }).then(function (response) {
-        return response.json();
-      }), 4000);
-    }
-
-    /* When the JSON endpoint cannot be reached from the visitor's network we
-       still post the message the old way, in a hidden frame, so the enquiry is
-       not lost. The wording below stays honest about what that means. */
-    function sendWithoutJson(payload) {
-      var frameName = "contact-sink";
-      var frame = document.querySelector('iframe[name="' + frameName + '"]');
-      if (!frame) {
-        frame = document.createElement("iframe");
-        frame.name = frameName;
-        frame.style.display = "none";
-        frame.setAttribute("aria-hidden", "true");
-        document.body.appendChild(frame);
-      }
-      var fallback = document.createElement("form");
-      fallback.method = "POST";
-      fallback.action = CONTACT_FALLBACK;
-      fallback.target = frameName;
-      fallback.style.display = "none";
-      var safeName = String(payload.name).replace(/[\r\n]+/g, " ").trim();
-      var safeEmail = String(payload.email).replace(/[\r\n]+/g, "").trim();
-      [["name", safeName], ["email", safeEmail], ["phone", String(payload.phone || "") || "not provided"], ["message", payload.message],
-       ["_replyto", safeEmail], ["_subject", "FLUXSUALS website enquiry from " + safeName],
-       ["_template", "table"], ["_captcha", "false"]].forEach(function (pair) {
-        var input = document.createElement("input");
-        input.type = "hidden";
-        input.name = pair[0];
-        input.value = pair[1];
-        fallback.appendChild(input);
-      });
-      document.body.appendChild(fallback);
-      fallback.submit();
-      document.body.removeChild(fallback);
-    }
-
     form.addEventListener("input", function (event) {
-      if (event.target && event.target.classList) {
-        event.target.classList.remove("is-invalid");
-      }
+      if (event.target && event.target.classList) event.target.classList.remove("is-invalid");
       clearError();
     });
 
     form.addEventListener("submit", function (event) {
-      event.preventDefault();
       clearError();
 
       var name = (nameField ? nameField.value : "").trim();
@@ -309,108 +220,70 @@
       var phone = (phoneField ? phoneField.value : "").trim();
       var message = (messageField ? messageField.value : "").trim();
 
-      // Honeypot: a real visitor never sees or fills this. Bots fail silently.
+      // honeypot and time trap: block silently, nothing is sent
       if (trapField && trapField.value.trim() !== "") {
-        form.classList.add("is-sent");
-        form.reset();
+        event.preventDefault();
         return;
       }
-
-      // Time trap: anything filled in under two seconds is a bot.
       if (Date.now() - startedAt < MIN_FILL_MS) {
-        form.classList.add("is-sent");
-        form.reset();
+        event.preventDefault();
         return;
       }
 
-      if (!validName(name)) {
+      if (name.length < 2 || name.length > NAME_MAX || !RULES.name.test(name)) {
+        event.preventDefault();
         mark(nameField, true);
         showError(name.length < 2
           ? "Please enter your name."
           : "Please use letters, spaces, apostrophes and hyphens only in your name.");
         return;
       }
-      if (!validEmail(email)) {
+      if (email.length > EMAIL_MAX || email.split("@").length !== 2 || !RULES.email.test(email)) {
+        event.preventDefault();
         mark(emailField, true);
         showError("Please enter a valid email address.");
         return;
       }
-      if (phone && !validPhone(phone)) {
+      if (phone && !RULES.phone.test(normalisePhone(phone))) {
+        event.preventDefault();
         mark(phoneField, true);
         showError("Please enter a phone number with 7 to 15 digits and an optional leading +, or leave it empty.");
         return;
       }
       if (message && message.length < MIN_MESSAGE) {
+        event.preventDefault();
         mark(messageField, true);
         showError("Please write a little more in your message, or leave it empty.");
         return;
       }
-      var messageIssue = messageProblem(message);
-      if (messageIssue) {
-        mark(messageField, true);
-        showError(messageIssue);
-        return;
-      }
-      if (message.length > MAX_MESSAGE) {
+      if (message && message.length > MAX_MESSAGE) {
+        event.preventDefault();
         mark(messageField, true);
         showError("That message is too long. Please keep it under " + MAX_MESSAGE + " characters.");
         return;
       }
+      var issue = messageProblem(message);
+      if (issue) {
+        event.preventDefault();
+        mark(messageField, true);
+        showError(issue);
+        return;
+      }
       if (tooSoon()) {
+        event.preventDefault();
         showError("You just sent a message. Please wait a minute before sending another.");
         return;
       }
-      if (!CONTACT_ENDPOINT) {
-        showError("The form is not connected yet. Please email us directly in the meantime.");
-        return;
-      }
 
+      // everything checks out: let the browser do a normal form post
+      if (phoneField) phoneField.value = normalisePhone(phone);
+      if (messageField && !message) messageField.value = "No message provided";
       if (timeField) timeField.value = String(startedAt);
+      try { window.localStorage.setItem(STORE_KEY, String(Date.now())); } catch (err) {}
       if (submitButton) {
         submitButton.disabled = true;
         submitButton.classList.add("is-sending");
       }
-
-      var payload = {
-        name: name,
-        email: email,
-        phone: phone ? normalisePhone(phone) : "",
-        message: message || "No message provided",
-        t: startedAt,
-        website: ""
-      };
-
-      send(payload)
-        .then(function (result) {
-          if (result && (result.ok === true || result.success === true || result.success === "true")) {
-            rememberSend();
-            form.classList.add("is-sent");
-            form.reset();
-            return;
-          }
-          var message = (result && (result.error || result.message)) ? (result.error || result.message) : "";
-          if (/activat/i.test(message)) {
-            showError("This form has not been activated yet, so your message has not been sent. Please email us directly at sahilkeluskar476@gmail.com.");
-            return;
-          }
-          showError(message || "Your message could not be sent. Please try again, or email us directly at sahilkeluskar476@gmail.com.");
-        })
-        .catch(function () {
-          /* The JSON endpoint is behind a CDN that some networks cannot reach.
-             The plain POST below is the same service over a normal form submit
-             and is what actually delivers, so a delivered message gets a plain
-             thank-you - no "needs activation" hedging. */
-          sendWithoutJson(payload);
-          rememberSend();
-          form.classList.add("is-sent");
-          form.reset();
-        })
-        .then(function () {
-          if (submitButton) {
-            submitButton.disabled = false;
-            submitButton.classList.remove("is-sending");
-          }
-        });
     });
   }
 })();
