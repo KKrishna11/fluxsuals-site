@@ -199,12 +199,14 @@
     }
 
     function send(payload) {
+      var safeName = String(payload.name).replace(/[\r\n]+/g, " ").trim();
+      var safeEmail = String(payload.email).replace(/[\r\n]+/g, "").trim();
       var body = {
-        name: payload.name,
-        email: payload.email,
+        name: safeName,
+        email: safeEmail,
         message: payload.message,
-        _replyto: payload.email,
-        _subject: "FLUXSUALS website enquiry from " + payload.name,
+        _replyto: safeEmail,
+        _subject: "FLUXSUALS website enquiry from " + safeName,
         _template: "table",
         _captcha: "false"
       };
@@ -235,8 +237,10 @@
       fallback.action = CONTACT_FALLBACK;
       fallback.target = frameName;
       fallback.style.display = "none";
-      [["name", payload.name], ["email", payload.email], ["message", payload.message],
-       ["_replyto", payload.email], ["_subject", "FLUXSUALS website enquiry from " + payload.name],
+      var safeName = String(payload.name).replace(/[\r\n]+/g, " ").trim();
+      var safeEmail = String(payload.email).replace(/[\r\n]+/g, "").trim();
+      [["name", safeName], ["email", safeEmail], ["message", payload.message],
+       ["_replyto", safeEmail], ["_subject", "FLUXSUALS website enquiry from " + safeName],
        ["_template", "table"], ["_captcha", "false"]].forEach(function (pair) {
         var input = document.createElement("input");
         input.type = "hidden";
