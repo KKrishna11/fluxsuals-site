@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://www.fluxsuals.com/sitemap.xml
+Sitemap: https://fluxsuals.com/sitemap.xml
