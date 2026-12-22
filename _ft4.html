@@ -1,0 +1,39 @@
+<!doctype html><html><body style="margin:0">
+<iframe id="f" src="/contact.html" style="width:900px;height:1400px;border:0"></iframe>
+<script>
+var f=document.getElementById('f'); var R={};
+f.onload=function(){ setTimeout(run, 3200); };
+function run(){
+  var d=f.contentDocument, w=f.contentWindow;
+  var form=d.querySelector('.contact-form'), err=d.querySelector('.form-error');
+  var n=d.querySelector('input[name=name]'), e=d.querySelector('input[name=email]');
+  var p=d.querySelector('input[name=phone]'), m=d.querySelector('textarea[name=message]');
+  function set(el,v){ el.value=v; el.dispatchEvent(new w.Event('input',{bubbles:true})); }
+  function st(){ return {err: err && !err.hidden ? err.textContent : '', sent: form.classList.contains('is-sent')}; }
+  function go(){ form.dispatchEvent(new w.Event('submit',{bubbles:true,cancelable:true})); }
+  function reset(){ form.classList.remove('is-sent'); if(err) err.hidden=true; w.localStorage.clear(); }
+  var cap=null;
+  w.fetch=function(u,o){ cap=JSON.parse(o.body); return Promise.resolve({json:function(){return Promise.resolve({success:'true'});}}); };
+  var cases=[
+    ['nameDigits','Krishna 23','k@example.com','',''],
+    ['nameApostrophe',"Krishna D'Souza",'k@example.com','',''],
+    ['emailNoAt','Krishna','kexample.com','',''],
+    ['emailDoubleAt','Krishna','a@b@c.com','',''],
+    ['emailNoDot','Krishna','a@bcom','',''],
+    ['phoneBad','Krishna','k@example.com','12345',''],
+    ['phoneFormatted','Krishna','k@example.com','+91 (99223) 79106',''],
+    ['headerInjection','Krishna','k@example.com','','Hello\nBcc: evil@example.com'],
+    ['tooManyLinks','Krishna','k@example.com','','http://a.com http://b.com http://c.com'],
+    ['twoLinks','Krishna','k@example.com','','http://a.com and http://b.com'],
+    ['controlChar','Krishna','k@example.com','','hello\u0007world'],
+    ['allEmpty','Krishna','k@example.com','','']
+  ];
+  var i=0;
+  function next(){
+    if(i>=cases.length){ document.title=JSON.stringify(R); return; }
+    var c=cases[i]; reset(); set(n,c[1]); set(e,c[2]); set(p,c[3]); set(m,c[4]); cap=null; go();
+    setTimeout(function(){ R[c[0]]=st(); if(cap) R[c[0]+'_payload']={phone:cap.phone,message:cap.message}; i++; next(); }, 300);
+  }
+  next();
+}
+</script></body></html>

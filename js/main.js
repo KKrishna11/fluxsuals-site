@@ -165,24 +165,49 @@
       if (field) field.classList.toggle("is-invalid", !!bad);
     }
 
+    /* One place for every rule. The browser checks these before sending and
+       the endpoint checks the same list again, so a direct POST that skips
+       this page is filtered too. */
+    var RULES = {
+      name: /^[A-Za-z][A-Za-z '\-]{1,79}$/,
+      email: /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/,
+      phone: /^\+?[0-9]{7,15}$/,
+      controlChars: /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/,
+      headerInjection: /(\r|\n)[ \t]*[A-Za-z][A-Za-z0-9-]{1,30}[ \t]*:/,
+      link: /(https?:\/\/|www\.)/gi
+    };
+    var MAX_LINKS = 2;
+    var EMAIL_MAX = 254;
+
     function validName(value) {
-      return value.length >= 2 && value.length <= NAME_MAX && !/[0-9]/.test(value);
+      return value.length >= 2 && value.length <= NAME_MAX && RULES.name.test(value);
     }
 
     function validEmail(value) {
-      return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(value);
+      if (!value || value.length > EMAIL_MAX) return false;
+      var parts = value.split("@");
+      if (parts.length !== 2) return false;
+      if (!parts[0] || !parts[1]) return false;
+      return RULES.email.test(value);
     }
 
-    /* Loose on purpose: digits with an optional leading +, 7 to 15 of them,
-       and nothing else that could ride along. */
+    /* Strip spaces, dashes and brackets, then insist on an optional + and 7
+       to 15 digits. */
     function normalisePhone(value) {
-      var digits = String(value).replace(/[^0-9]/g, "");
-      return digits;
+      return String(value).replace(/[\s\-()]/g, "");
     }
 
     function validPhone(value) {
-      var digits = normalisePhone(value);
-      return digits.length >= 7 && digits.length <= 15;
+      return RULES.phone.test(normalisePhone(value));
+    }
+
+    function messageProblem(value) {
+      if (!value) return "";
+      if (RULES.controlChars.test(value)) return "Your message contains characters we cannot accept.";
+      if (RULES.headerInjection.test(value)) return "Your message looks like it contains an email header. Please write it as plain text.";
+      var links = value.match(RULES.link) || [];
+      if (links.length > MAX_LINKS) return "Please keep links to " + MAX_LINKS + " or fewer.";
+      return "";
     }
 
     function tooSoon() {
@@ -302,7 +327,7 @@
         mark(nameField, true);
         showError(name.length < 2
           ? "Please enter your name."
-          : "Please enter a name without numbers.");
+          : "Please use letters, spaces, apostrophes and hyphens only in your name.");
         return;
       }
       if (!validEmail(email)) {
@@ -312,12 +337,18 @@
       }
       if (phone && !validPhone(phone)) {
         mark(phoneField, true);
-        showError("Please enter a phone number with 7 to 15 digits, or leave it empty.");
+        showError("Please enter a phone number with 7 to 15 digits and an optional leading +, or leave it empty.");
         return;
       }
       if (message && message.length < MIN_MESSAGE) {
         mark(messageField, true);
         showError("Please write a little more in your message, or leave it empty.");
+        return;
+      }
+      var messageIssue = messageProblem(message);
+      if (messageIssue) {
+        mark(messageField, true);
+        showError(messageIssue);
         return;
       }
       if (message.length > MAX_MESSAGE) {
