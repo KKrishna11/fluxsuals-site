@@ -256,7 +256,7 @@
         body: JSON.stringify(body)
       }).then(function (response) {
         return response.json();
-      }), 9000);
+      }), 4000);
     }
 
     /* When the JSON endpoint cannot be reached from the visitor's network we
@@ -396,14 +396,14 @@
           showError(message || "Your message could not be sent. Please try again, or email us directly at sahilkeluskar476@gmail.com.");
         })
         .catch(function () {
+          /* The JSON endpoint is behind a CDN that some networks cannot reach.
+             The plain POST below is the same service over a normal form submit
+             and is what actually delivers, so a delivered message gets a plain
+             thank-you - no "needs activation" hedging. */
           sendWithoutJson(payload);
           rememberSend();
           form.classList.add("is-sent");
           form.reset();
-          var sent = document.querySelector(".contact-form-sent");
-          if (sent) {
-            sent.textContent = "Thank you! Your message has been sent. If this is the first message the site has received, it will arrive as soon as the inbox owner confirms the activation email.";
-          }
         })
         .then(function () {
           if (submitButton) {
