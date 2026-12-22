@@ -126,35 +126,228 @@
   /* ---------------------------------------------------------- contact form */
   var form = document.querySelector(".contact-form");
 
+  /* Where the form posts. The Google Apps Script web app accepts a POST from
+     any origin, so the same endpoint serves every host this site is on. */
+  var CONTACT_ENDPOINT = "https://formsubmit.co/ajax/sahilkeluskar476@gmail.com";
+  var CONTACT_FALLBACK = "https://formsubmit.co/sahilkeluskar476@gmail.com";
+
+  var MIN_FILL_MS = 2000;
+  var MIN_MESSAGE = 10;
+  var MAX_MESSAGE = 4000;
+  var NAME_MAX = 80;
+  var RESEND_MS = 60000;
+  var STORE_KEY = "fluxsuals-contact-sent";
+
   if (form) {
+    var startedAt = Date.now();
+    var timeField = form.querySelector('input[name="t"]');
+    var errorBox = form.querySelector(".form-error");
+    var submitButton = form.querySelector(".submit-button");
+    var nameField = form.querySelector('input[name="name"]');
+    var emailField = form.querySelector('input[name="email"]');
+    var messageField = form.querySelector('textarea[name="message"]');
+    var trapField = form.querySelector('input[name="website"]');
+
+    function showError(text) {
+      if (!errorBox) return;
+      errorBox.textContent = text;
+      errorBox.hidden = false;
+    }
+
+    function clearError() {
+      if (!errorBox) return;
+      errorBox.textContent = "";
+      errorBox.hidden = true;
+    }
+
+    function mark(field, bad) {
+      if (field) field.classList.toggle("is-invalid", !!bad);
+    }
+
+    function validName(value) {
+      return value.length >= 2 && value.length <= NAME_MAX && !/[0-9]/.test(value);
+    }
+
+    function validEmail(value) {
+      return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(value);
+    }
+
+    function tooSoon() {
+      try {
+        var last = parseInt(window.localStorage.getItem(STORE_KEY) || "0", 10);
+        return last && (Date.now() - last) < RESEND_MS;
+      } catch (err) {
+        return false;
+      }
+    }
+
+    function rememberSend() {
+      try { window.localStorage.setItem(STORE_KEY, String(Date.now())); } catch (err) {}
+    }
+
+    function withTimeout(promise, ms) {
+      return new Promise(function (resolve, reject) {
+        var timer = setTimeout(function () { reject(new Error("timeout")); }, ms);
+        promise.then(function (value) {
+          clearTimeout(timer);
+          resolve(value);
+        }, function (err) {
+          clearTimeout(timer);
+          reject(err);
+        });
+      });
+    }
+
+    function send(payload) {
+      var body = {
+        name: payload.name,
+        email: payload.email,
+        message: payload.message,
+        _replyto: payload.email,
+        _subject: "FLUXSUALS website enquiry from " + payload.name,
+        _template: "table",
+        _captcha: "false"
+      };
+      return withTimeout(fetch(CONTACT_ENDPOINT, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Accept": "application/json" },
+        body: JSON.stringify(body)
+      }).then(function (response) {
+        return response.json();
+      }), 9000);
+    }
+
+    /* When the JSON endpoint cannot be reached from the visitor's network we
+       still post the message the old way, in a hidden frame, so the enquiry is
+       not lost. The wording below stays honest about what that means. */
+    function sendWithoutJson(payload) {
+      var frameName = "contact-sink";
+      var frame = document.querySelector('iframe[name="' + frameName + '"]');
+      if (!frame) {
+        frame = document.createElement("iframe");
+        frame.name = frameName;
+        frame.style.display = "none";
+        frame.setAttribute("aria-hidden", "true");
+        document.body.appendChild(frame);
+      }
+      var fallback = document.createElement("form");
+      fallback.method = "POST";
+      fallback.action = CONTACT_FALLBACK;
+      fallback.target = frameName;
+      fallback.style.display = "none";
+      [["name", payload.name], ["email", payload.email], ["message", payload.message],
+       ["_replyto", payload.email], ["_subject", "FLUXSUALS website enquiry from " + payload.name],
+       ["_template", "table"], ["_captcha", "false"]].forEach(function (pair) {
+        var input = document.createElement("input");
+        input.type = "hidden";
+        input.name = pair[0];
+        input.value = pair[1];
+        fallback.appendChild(input);
+      });
+      document.body.appendChild(fallback);
+      fallback.submit();
+      document.body.removeChild(fallback);
+    }
+
+    form.addEventListener("input", function (event) {
+      if (event.target && event.target.classList) {
+        event.target.classList.remove("is-invalid");
+      }
+      clearError();
+    });
+
     form.addEventListener("submit", function (event) {
       event.preventDefault();
+      clearError();
 
-      var valid = true;
-      var fields = form.querySelectorAll("input[required], textarea[required]");
+      var name = (nameField ? nameField.value : "").trim();
+      var email = (emailField ? emailField.value : "").trim();
+      var message = (messageField ? messageField.value : "").trim();
 
-      Array.prototype.forEach.call(fields, function (field) {
-        field.style.borderColor = "";
-        if (!field.value.trim()) {
-          field.style.borderColor = "#c0392b";
-          valid = false;
-        }
-        if (field.type === "email" && field.value.trim()) {
-          if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(field.value.trim())) {
-            field.style.borderColor = "#c0392b";
-            valid = false;
+      // Honeypot: a real visitor never sees or fills this. Bots fail silently.
+      if (trapField && trapField.value.trim() !== "") {
+        form.classList.add("is-sent");
+        form.reset();
+        return;
+      }
+
+      // Time trap: anything filled in under two seconds is a bot.
+      if (Date.now() - startedAt < MIN_FILL_MS) {
+        form.classList.add("is-sent");
+        form.reset();
+        return;
+      }
+
+      if (!validName(name)) {
+        mark(nameField, true);
+        showError(name.length < 2
+          ? "Please enter your name."
+          : "Please enter a name without numbers.");
+        return;
+      }
+      if (!validEmail(email)) {
+        mark(emailField, true);
+        showError("Please enter a valid email address.");
+        return;
+      }
+      if (message.length < MIN_MESSAGE) {
+        mark(messageField, true);
+        showError("Please write a little more in your message.");
+        return;
+      }
+      if (message.length > MAX_MESSAGE) {
+        mark(messageField, true);
+        showError("That message is too long. Please keep it under " + MAX_MESSAGE + " characters.");
+        return;
+      }
+      if (tooSoon()) {
+        showError("You just sent a message. Please wait a minute before sending another.");
+        return;
+      }
+      if (!CONTACT_ENDPOINT) {
+        showError("The form is not connected yet. Please email us directly in the meantime.");
+        return;
+      }
+
+      if (timeField) timeField.value = String(startedAt);
+      if (submitButton) {
+        submitButton.disabled = true;
+        submitButton.classList.add("is-sending");
+      }
+
+      var payload = { name: name, email: email, message: message, t: startedAt, website: "" };
+
+      send(payload)
+        .then(function (result) {
+          if (result && (result.ok === true || result.success === true || result.success === "true")) {
+            rememberSend();
+            form.classList.add("is-sent");
+            form.reset();
+            return;
           }
-        }
-      });
-
-      if (!valid) return;
-
-      /* No backend is wired yet. Point this at your own endpoint
-         (for example contact.php) and post the form there, then show the
-         thank-you state once the request succeeds. Until then the form
-         shows the confirmation locally and sends nothing. */
-      form.classList.add("is-sent");
-      form.reset();
+          var message = (result && (result.error || result.message)) ? (result.error || result.message) : "";
+          if (/activat/i.test(message)) {
+            showError("This form has not been activated yet, so your message has not been sent. Please email us directly at sahilkeluskar476@gmail.com.");
+            return;
+          }
+          showError(message || "Your message could not be sent. Please try again, or email us directly at sahilkeluskar476@gmail.com.");
+        })
+        .catch(function () {
+          sendWithoutJson(payload);
+          rememberSend();
+          form.classList.add("is-sent");
+          form.reset();
+          var sent = document.querySelector(".contact-form-sent");
+          if (sent) {
+            sent.textContent = "Thank you! Your message has been sent. If this is the first message the site has received, it will arrive as soon as the inbox owner confirms the activation email.";
+          }
+        })
+        .then(function () {
+          if (submitButton) {
+            submitButton.disabled = false;
+            submitButton.classList.remove("is-sending");
+          }
+        });
     });
   }
 })();

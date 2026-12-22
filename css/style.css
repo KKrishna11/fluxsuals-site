@@ -883,3 +883,35 @@ button:focus-visible {
     padding: 21px 5% 34px;
   }
 }
+
+/* Contact form states ------------------------------------------------------ */
+.form-trap {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
+.form-error {
+  margin: 0 0 18px;
+  font-size: 15px;
+  line-height: 22px;
+  color: #b3261e;
+}
+
+.contact-form .is-invalid {
+  border-color: #b3261e;
+}
+
+.submit-button[disabled] {
+  opacity: 0.6;
+  cursor: default;
+}
+
+@media (max-width: 540px) {
+  .form-error {
+    font-size: 14px;
+    line-height: 20px;
+  }
+}

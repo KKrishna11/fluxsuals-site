@@ -50,19 +50,25 @@
             <form class="contact-form" method="post" novalidate>
               <div class="form-input">
                 <label for="field1">Name *</label>
-                <input type="text" id="field1" name="field1" placeholder="Your Name..." required>
+                <input type="text" id="field1" name="name" placeholder="Your Name..." required autocomplete="name">
               </div>
               <div class="form-input">
                 <label for="email">Email Address *</label>
-                <input type="email" id="email" name="email" placeholder="Your Email Address..." required>
+                <input type="email" id="email" name="email" placeholder="Your Email Address..." required autocomplete="email">
               </div>
               <div class="form-input">
                 <label for="field2">Message *</label>
-                <textarea id="field2" name="field2" placeholder="Your Message..." required></textarea>
+                <textarea id="field2" name="message" placeholder="Your Message..." required maxlength="4000"></textarea>
               </div>
+              <div class="form-trap" aria-hidden="true">
+                <label for="website">Website</label>
+                <input type="text" id="website" name="website" tabindex="-1" autocomplete="off">
+              </div>
+              <input type="hidden" name="t" value="">
+              <p class="form-error" role="alert" hidden></p>
               <button class="submit-button" type="submit"><span class="submit-text">Submit</span></button>
             </form>
-            <div class="contact-form-sent">Thank you!</div>
+            <div class="contact-form-sent">Thank you! Your message is on its way.</div>
           </div>
         </div>
       </div>
