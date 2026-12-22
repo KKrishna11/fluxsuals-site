@@ -71,8 +71,9 @@ domain. Nothing needs installing.
    in `js/main.js`, at the comment marked `No backend is wired yet`. Until
    then, treat the form as a design element only.
 3. **Footer text.** The original's footer reads "Powered by Adobe Portfolio",
-   which is the platform's own credit. This build says `FLUXSUALS` instead.
-   One line in `css/style.css` (`.site-footer`) if you want it changed.
+   the platform's own credit. This build keeps the footer element and its
+   spacing but leaves it empty, at the owner's request. To put text back, edit
+   `.footer-text` in the `footer()` helper in `build.py`.
 
 ## Fonts
 
