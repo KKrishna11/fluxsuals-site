@@ -1,0 +1,35 @@
+<!doctype html><html><body style="margin:0">
+<iframe id="f" src="/contact.html" style="width:900px;height:1400px;border:0"></iframe>
+<script>
+var f=document.getElementById('f'); var R={};
+f.onload=function(){ setTimeout(run, 3200); };
+function run(){
+  var d=f.contentDocument, w=f.contentWindow;
+  var form=d.querySelector('.contact-form'), err=d.querySelector('.form-error');
+  var n=d.querySelector('input[name=name]'), e=d.querySelector('input[name=email]');
+  var p=d.querySelector('input[name=phone]'), m=d.querySelector('textarea[name=message]');
+  var sent=d.querySelector('.contact-form-sent');
+  function set(el,v){ el.value=v; el.dispatchEvent(new w.Event('input',{bubbles:true})); }
+  function st(){ return {err: err && !err.hidden ? err.textContent : '', sent: form.classList.contains('is-sent')}; }
+  function go(){ form.dispatchEvent(new w.Event('submit',{bubbles:true,cancelable:true})); }
+  function reset(){ form.classList.remove('is-sent'); if(err) err.hidden=true; w.localStorage.clear(); }
+  var captured=null;
+  w.fetch=function(u,o){ captured=JSON.parse(o.body); return Promise.resolve({json:function(){return Promise.resolve({success:'true'});}}); };
+
+  set(n,'Krishna'); set(e,'k@example.com'); set(p,''); set(m,''); go();
+  setTimeout(function(){ R.emptyMessage=R.emptyMessage||st(); R.capturedEmpty=captured; reset();
+
+  set(p,'12345'); go();
+  setTimeout(function(){ R.badPhone=st(); reset();
+
+  set(p,'+91 99223 79106'); set(m,'Hi'); go();
+  setTimeout(function(){ R.shortMessage=st(); reset();
+
+  set(m,''); go();
+  setTimeout(function(){ R.goodWithPhone=st(); R.capturedPhone=captured; reset();
+
+  set(p,''); set(m,''); go();
+  setTimeout(function(){ R.goodNoPhone=st(); R.capturedNoPhone=captured; document.title=JSON.stringify(R); },400);
+  },400); },400); },400); },400);
+}
+</script></body></html>

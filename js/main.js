@@ -145,6 +145,7 @@
     var submitButton = form.querySelector(".submit-button");
     var nameField = form.querySelector('input[name="name"]');
     var emailField = form.querySelector('input[name="email"]');
+    var phoneField = form.querySelector('input[name="phone"]');
     var messageField = form.querySelector('textarea[name="message"]');
     var trapField = form.querySelector('input[name="website"]');
 
@@ -170,6 +171,18 @@
 
     function validEmail(value) {
       return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(value);
+    }
+
+    /* Loose on purpose: digits with an optional leading +, 7 to 15 of them,
+       and nothing else that could ride along. */
+    function normalisePhone(value) {
+      var digits = String(value).replace(/[^0-9]/g, "");
+      return digits;
+    }
+
+    function validPhone(value) {
+      var digits = normalisePhone(value);
+      return digits.length >= 7 && digits.length <= 15;
     }
 
     function tooSoon() {
@@ -201,9 +214,11 @@
     function send(payload) {
       var safeName = String(payload.name).replace(/[\r\n]+/g, " ").trim();
       var safeEmail = String(payload.email).replace(/[\r\n]+/g, "").trim();
+      var safePhone = String(payload.phone || "").replace(/[^0-9]/g, "");
       var body = {
         name: safeName,
         email: safeEmail,
+        phone: safePhone || "not provided",
         message: payload.message,
         _replyto: safeEmail,
         _subject: "FLUXSUALS website enquiry from " + safeName,
@@ -239,7 +254,7 @@
       fallback.style.display = "none";
       var safeName = String(payload.name).replace(/[\r\n]+/g, " ").trim();
       var safeEmail = String(payload.email).replace(/[\r\n]+/g, "").trim();
-      [["name", safeName], ["email", safeEmail], ["message", payload.message],
+      [["name", safeName], ["email", safeEmail], ["phone", String(payload.phone || "") || "not provided"], ["message", payload.message],
        ["_replyto", safeEmail], ["_subject", "FLUXSUALS website enquiry from " + safeName],
        ["_template", "table"], ["_captcha", "false"]].forEach(function (pair) {
         var input = document.createElement("input");
@@ -266,6 +281,7 @@
 
       var name = (nameField ? nameField.value : "").trim();
       var email = (emailField ? emailField.value : "").trim();
+      var phone = (phoneField ? phoneField.value : "").trim();
       var message = (messageField ? messageField.value : "").trim();
 
       // Honeypot: a real visitor never sees or fills this. Bots fail silently.
@@ -294,9 +310,14 @@
         showError("Please enter a valid email address.");
         return;
       }
-      if (message.length < MIN_MESSAGE) {
+      if (phone && !validPhone(phone)) {
+        mark(phoneField, true);
+        showError("Please enter a phone number with 7 to 15 digits, or leave it empty.");
+        return;
+      }
+      if (message && message.length < MIN_MESSAGE) {
         mark(messageField, true);
-        showError("Please write a little more in your message.");
+        showError("Please write a little more in your message, or leave it empty.");
         return;
       }
       if (message.length > MAX_MESSAGE) {
@@ -319,7 +340,14 @@
         submitButton.classList.add("is-sending");
       }
 
-      var payload = { name: name, email: email, message: message, t: startedAt, website: "" };
+      var payload = {
+        name: name,
+        email: email,
+        phone: phone ? normalisePhone(phone) : "",
+        message: message || "No message provided",
+        t: startedAt,
+        website: ""
+      };
 
       send(payload)
         .then(function (result) {
